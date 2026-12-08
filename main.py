@@ -98,8 +98,15 @@ def main() -> int:
     out_dir = resolve_output_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / "entry.txt"
-    out_path.write_text(call, encoding="utf-8")
-    print(f"wrote {len(call)} chars to {out_path}")
+    out_path.write_bytes(call.encode("utf-8"))
+    # Byte-level round trip: read the raw bytes back and demand they
+    # match the call's UTF-8 encoding exactly, so a BOM, a translated
+    # newline or a re-encoding slip can never reach the judge unnoticed.
+    if out_path.read_bytes() != call.encode("utf-8"):
+        print(f"INVALID CALL: {out_path} differs at the byte level",
+              file=sys.stderr)
+        return 1
+    print(f"wrote {len(call)} chars to {out_path} (round-trip verified)")
     print(call)
     return 0
 
